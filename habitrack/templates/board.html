@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your chart | HabiTrack{% endblock %}
+{% block body %}
+<main class="sheet">
+  <header>
+    <h1 id="title"></h1>
+    <nav>
+      <button id="earlier" class="link"></button>
+      <button id="later" class="link"></button>
+    </nav>
+    <a href="{{ url_for('progress_page') }}">Progress</a>
+    <p class="who">{{ "HabiTrack sample chart" if g.user.is_demo else g.user.username ~ "'s HabiTrack" }}
+      <button id="logout" class="link">{{ "Close it" if g.user.is_demo else "Log out" }}</button></p>
+  </header>
+
+  <form id="add"></form>
+  <div id="chart"></div>
+  <p id="error" class="error" role="alert"></p>
+  <p class="caption">Click a square to fill it in or clear it. A week turns light once you've reached its goal. In the list of habits, click a name to see its year or change it.</p>
+</main>
+<script type="module" src="{{ url_for('static', filename='board.js') }}"></script>
+{% endblock %}

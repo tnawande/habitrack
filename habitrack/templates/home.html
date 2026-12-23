@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="home">
+  <h1 class="cover" id="cover" aria-label="HabiTrack"></h1>
+  <p class="caption">One year, a square for every day. You can colour it in.</p>
+
+  <div class="columns">
+    <section>
+      <p>HabiTrack is a habit chart. Give each habit a goal, like every day or 4 days a week, and fill in the days you do it. It keeps count of your streaks.</p>
+      <p>To look around first, open a chart that's already filled in. It's your own copy, so change whatever you want. It gets deleted after a day.</p>
+      <button id="demo">Open the sample chart</button>
+    </section>
+
+    <form id="account">
+      <h2 id="account-title">Log in</h2>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="error" class="error" role="alert"></p>
+      <p class="actions"><button id="account-submit">Log in</button>
+        <button type="button" class="link" id="switch">Make an account</button></p>
+    </form>
+  </div>
+
+  <footer>Made by <a href="https://github.com/tnawande">Tanishk Nawander</a>. The first version was built at SpurHacks.</footer>
+</main>
+<script type="module" src="{{ url_for('static', filename='home.js') }}"></script>
+{% endblock %}

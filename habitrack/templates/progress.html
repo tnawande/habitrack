@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Progress | HabiTrack{% endblock %}
+{% block body %}
+<main class="sheet">
+  <header>
+    <h1>Progress</h1>
+    <a href="{{ url_for('board') }}">Back to the chart</a>
+    <p class="who">{{ "HabiTrack sample chart" if g.user.is_demo else g.user.username ~ "'s HabiTrack" }}</p>
+  </header>
+
+  <p id="error" class="error" role="alert"></p>
+  <p id="empty" hidden>Nothing to show yet. Fill in a few days on your chart and come back.</p>
+
+  <div id="progress" class="progress" hidden>
+    <div>
+      <h2>How much you got done</h2>
+      <table id="rates"></table>
+      <p class="caption">Days done out of days planned. Months only count finished weeks, by the month the week started in.</p>
+
+      <h2>Most to least consistent</h2>
+      <table id="habits"></table>
+    </div>
+    <div>
+      <h2>Week by week</h2>
+      <div id="weeks"></div>
+      <p class="caption">Each column is a week, ending with this one. Each square is one day toward a goal, and blanks are days you were short.</p>
+    </div>
+    <div class="wide">
+      <h2>Your year</h2>
+      <div id="year"></div>
+      <p class="caption key">Fewer habits that day <i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i> more</p>
+    </div>
+  </div>
+</main>
+<script type="module" src="{{ url_for('static', filename='progress.js') }}"></script>
+{% endblock %}

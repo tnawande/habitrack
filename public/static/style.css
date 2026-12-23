@@ -1,0 +1,229 @@
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("font/libre-franklin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #16243d;
+  --pencil: #56647d;
+  --grid: #c3d3e8; /* graph paper blue */
+  --week: #8ba6c9; /* the heavier line before each Monday */
+  --link: #2456c9;
+  --red: #b3261e;
+}
+
+/* One colour per habit. --tint is for weeks that reached their goal. */
+.c0 { --color: #2456c9; --tint: #dbe5fb; }
+.c1 { --color: #d1432f; --tint: #fbe0db; }
+.c2 { --color: #1c7c54; --tint: #d5eee2; }
+.c3 { --color: #7a3f98; --tint: #ecdff3; }
+.c4 { --color: #b26a00; --tint: #f8e6c8; }
+.c5 { --color: #0f7480; --tint: #d3ecef; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 1rem/1.45 "Libre Franklin", Arial, sans-serif;
+}
+h1, h2, p { margin: 0; }
+
+button, input, select { font: inherit; color: inherit; }
+button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover { background: var(--ink); color: #fff; }
+input, select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--week);
+  border-radius: 0;
+  background: #fff;
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+a, .link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.link { padding: 0; border: 0; background: none; }
+.link:hover, a:hover { background: none; color: var(--ink); }
+
+.caption { color: var(--pencil); font-size: 0.875rem; }
+.error { color: var(--red); }
+.error:empty { display: none; }
+
+/* Home */
+
+.home { max-width: 64rem; margin: auto; padding: 3rem 1.5rem 2rem; }
+.cover {
+  display: grid;
+  grid-template-columns: repeat(52, 1fr);
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  border: solid var(--grid);
+  border-width: 1px 0 0 1px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.cover span { aspect-ratio: 1; border: solid var(--grid); border-width: 0 1px 1px 0; }
+.cover .done { background: var(--color); }
+.home > .caption { margin-top: 0.375rem; }
+
+.columns { display: grid; grid-template-columns: minmax(0, 30rem) 16rem; justify-content: space-between; gap: 2.5rem; margin: 3rem 0 4rem; }
+.columns section { font-size: 1.125rem; }
+.columns section p { margin-bottom: 1rem; }
+#account h2 { margin-bottom: 0.75rem; font-size: 1.125rem; font-weight: 700; }
+#account label { display: block; margin-bottom: 0.125rem; }
+#account input { width: 100%; margin-bottom: 0.75rem; }
+.actions { display: flex; align-items: center; gap: 1rem; }
+#account .error { margin-bottom: 0.75rem; }
+footer { padding-top: 0.75rem; border-top: 1px solid var(--grid); color: var(--pencil); font-size: 0.875rem; }
+
+@media (max-width: 700px) {
+  .home { padding: 1.5rem 1rem; }
+  .columns { grid-template-columns: 1fr; margin: 1.75rem 0 2.5rem; }
+}
+
+/* The chart */
+
+.sheet { max-width: 80rem; margin: auto; padding: 1.5rem; }
+.sheet header { display: flex; align-items: baseline; gap: 1.25rem; margin-bottom: 1rem; }
+.sheet h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.sheet nav { display: flex; gap: 1rem; }
+.who { margin-left: auto; }
+.who .link { margin-left: 0.5rem; }
+.sheet > .caption { margin-top: 0.75rem; }
+.sheet > .error { margin-top: 0.75rem; }
+
+#chart { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.75rem 2rem; }
+
+table { width: 100%; border-spacing: 0; }
+th { font-weight: 400; text-align: left; }
+td, th { padding: 0.25rem 0.5rem; border: solid var(--grid); border-width: 0 1px 1px 0; }
+tr > :first-child { border-left-width: 1px; }
+thead th, thead td { border-top-width: 1px; }
+thead th { font-size: 0.8125rem; line-height: 1.2; vertical-align: bottom; }
+thead .label { font-size: 1rem; font-weight: 700; }
+tbody tr { height: 2rem; }
+.name { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+
+.week { table-layout: fixed; }
+.week .label { width: 11rem; }
+.week .count { width: 4rem; }
+.count { color: var(--pencil); font-size: 0.875rem; text-align: right; white-space: nowrap; }
+.date { text-align: center; }
+.date span { display: block; color: var(--pencil); }
+.date.outside { color: var(--pencil); }
+.date.today { background: var(--ink); color: #fff; }
+.date.today span { color: inherit; }
+
+.day { position: relative; padding: 0; }
+.day.met { background: var(--tint); }
+.day.done { background: var(--color); }
+.day button { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; }
+.day button:hover { background: rgb(22 36 61 / 0.16); }
+.day button:focus-visible { outline-offset: -2px; }
+.day.done button:focus-visible { outline-color: #fff; }
+.day.today { box-shadow: inset 2px 0 var(--ink), inset -1px 0 var(--ink); }
+
+.open { padding: 0; border: 0; background: none; font-weight: inherit; text-align: left; }
+.open:hover { background: none; color: var(--color); text-decoration: underline; }
+.open[aria-expanded="true"] { color: var(--color); }
+.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.list { table-layout: fixed; }
+.list .goal { width: 8rem; }
+.list .streak { width: 6rem; }
+.list .best { width: 3.5rem; }
+
+.add td { padding: 0; }
+.add div, .edit { display: flex; }
+.add input, .add select, .add button { height: 2rem; border: 0; }
+.add input { flex: 1; min-width: 0; }
+.add select, .add button { border-left: 1px solid var(--grid); }
+.add button { color: var(--link); }
+.add button:hover { color: #fff; }
+.add :focus-visible { outline-offset: -2px; }
+::placeholder { color: var(--pencil); opacity: 1; }
+
+.details td { padding: 1rem 0.5rem 1.25rem; }
+.year {
+  display: grid;
+  grid-template: auto repeat(7, auto) / repeat(52, 1fr);
+  grid-auto-flow: column;
+}
+.year span { aspect-ratio: 1; border: solid var(--grid); border-width: 0 1px 1px 0; }
+.year span:nth-of-type(7n + 1) { grid-row: 2; border-top-width: 1px; }
+.year span:nth-of-type(-n + 7) { border-left-width: 1px; }
+.year .done { background: var(--color); }
+.year .met { background: var(--tint); }
+.year .future { border-color: transparent; }
+.record { margin: 0.75rem 0; }
+.edit { flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.edit input { flex: 1; min-width: 8rem; }
+.remove { margin-left: 0.75rem; color: var(--red); }
+
+/* Progress. The heatmap is shaded like pencil, since colours mean habits. */
+
+.progress { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem 2.5rem; }
+.progress h2 { margin: 1rem 0 0.5rem; font-size: 1rem; font-weight: 700; }
+.progress .caption { margin-top: 0.375rem; }
+.wide { grid-column: 1 / -1; }
+#rates, #habits { table-layout: fixed; }
+#rates .number, #habits .number { width: 6rem; }
+.swatch .name { box-shadow: inset 0.5rem 0 var(--color); padding-left: 1rem; }
+
+.stack {
+  display: grid;
+  grid-template: auto repeat(var(--rows), 1fr) / repeat(var(--weeks), 1fr);
+}
+.stack span { height: min(1.125rem, 26rem / var(--rows)); border: solid var(--grid); border-width: 0 1px 1px 0; }
+.stack .left { border-left-width: 1px; }
+.stack .top { border-top-width: 1px; }
+.stack .done { background: var(--color); }
+.stack small, .year small { grid-row: 1; width: 0; white-space: nowrap; color: var(--pencil); font-size: 0.75rem; }
+
+.s1 { background: #d5dbe5; }
+.s2 { background: #9aa7bc; }
+.s3 { background: #5b6b87; }
+.s4 { background: #16243d; }
+.key { display: flex; align-items: center; }
+.key i { width: 0.875rem; height: 0.875rem; margin-right: 1px; }
+.key i:first-of-type { margin-left: 0.5rem; }
+.key i:last-of-type { margin-right: 0.5rem; }
+
+@media (max-width: 1100px) {
+  #chart, .progress { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .sheet { padding: 1rem; }
+  .sheet header { flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  .sheet h1 { order: 1; width: 100%; }
+  .sheet nav { order: 2; }
+  .who { width: 100%; margin: 0 0 0.5rem; }
+
+  .week .label { width: 6rem; }
+  .week .count { width: 3.25rem; padding: 0.25rem; }
+  .week thead .label { font-size: 0.875rem; }
+  .date { padding: 0.25rem 0; font-size: 0.75rem; }
+  .week tbody tr { height: 2.75rem; }
+  .name { font-size: 0.9375rem; }
+  .list td, .list th { padding: 0.25rem 0.375rem; }
+  .list .goal { width: 6.25rem; font-size: 0.875rem; }
+  .list .streak { width: 4.75rem; }
+  .list .best { width: 2.75rem; }
+  .list .add td { padding: 0; }
+  .list .details td { padding: 0.75rem 0.5rem 1rem; }
+  .add input, .add select, .add button { height: 2.75rem; }
+  .edit input { flex: 1 1 100%; }
+  .stack small, .year small { font-size: 0.6875rem; }
+  .stack span { height: min(0.75rem, 26rem / var(--rows)); }
+}

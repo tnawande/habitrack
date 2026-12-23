@@ -2,6 +2,8 @@
 
 A habit tracker with a REST API, a PostgreSQL database and automated tests. It works like a paper habit chart: give each habit a goal, colour in the days you do it, and it keeps count of your streaks.
 
+**Live: [habitrack-eight.vercel.app](https://habitrack-eight.vercel.app)**. Click **Open the sample chart** to look around without signing up.
+
 ![A month of six habits, coloured in on a chart](docs/chart.png)
 
 The first version was a project at the SpurHacks hackathon. This is a full rebuild from December 2026 that adds accounts, the API, the database and the tests.
@@ -21,7 +23,7 @@ flask init-db               # creates the tables
 flask run --port 8000
 ```
 
-Then open http://127.0.0.1:8000. **Open the sample chart** gives you a filled-in chart without signing up.
+Then open http://127.0.0.1:8000.
 
 The tests empty the database they run on, so give them their own:
 

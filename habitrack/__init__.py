@@ -10,7 +10,8 @@ def create_app(test_config=None):
     # Vercel serves everything in public/ itself, so the CSS and JavaScript live there.
     app = Flask(__name__, static_folder="../public/static", static_url_path="/static")
     app.config.update(
-        DATABASE_URL=os.environ.get("DATABASE_URL"),
+        # Vercel names the variable after the Neon database, so it has a prefix there.
+        DATABASE_URL=os.environ.get("DATABASE_URL") or os.environ.get("HABITRACK_DB_DATABASE_URL"),
         SECRET_KEY=os.environ.get("SECRET_KEY"),  # signs the login cookies
         MAX_CONTENT_LENGTH=16 * 1024,
         SESSION_COOKIE_SAMESITE="Lax",

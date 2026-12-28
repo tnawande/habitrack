@@ -102,7 +102,50 @@ footer { padding-top: 0.75rem; border-top: 1px solid var(--grid); color: var(--p
 .sheet > .caption { margin-top: 0.75rem; }
 .sheet > .error { margin-top: 0.75rem; }
 
-#chart { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.75rem 2rem; }
+/* The board runs edge to edge so the weeks on either side can peek in.
+   Everything else lines up with the week in the middle. */
+.board { --side: max(1.5rem, (100% - 69rem) / 2); max-width: none; padding-inline: 0; }
+.board > * { padding-inline: var(--side); }
+.board > #chart { padding-inline: 0; }
+.board header { justify-content: flex-end; margin-bottom: 1.5rem; }
+.board header p { margin-right: auto; font-weight: 600; }
+.board #list { margin-top: 2.5rem; }
+
+.controls { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.controls h1 { margin: 0 0.5rem; font-size: 1.75rem; }
+.arrow { width: 2.5rem; height: 2.5rem; padding: 0; font-size: 1.375rem; line-height: 1; }
+.arrow[hidden] ~ h1 { margin-left: 0; }
+.arrow:disabled { border-color: var(--grid); background: none; color: var(--grid); cursor: default; }
+.views { display: flex; margin-left: auto; }
+.views button { height: 2.5rem; padding: 0 1rem; }
+.views button + button { border-left: 0; }
+.views [aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.strip {
+  position: relative;
+  display: flex;
+  gap: 2rem;
+  padding-inline: var(--side);
+  overflow-x: auto;
+  overscroll-behavior-x: contain; /* a swipe at the end shouldn't go back a page */
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.panel { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.panel:has(> [inert]) { cursor: pointer; }
+.panel > table { transition: opacity 0.2s; }
+.panel > [inert] { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) { .panel > table { transition: none; } }
+
+.scroller { position: relative; margin-inline: var(--side); overflow-x: auto; }
+
+.years { display: grid; gap: 2rem; padding-inline: var(--side); }
+.years .head { display: flex; align-items: baseline; gap: 0.75rem; color: var(--pencil); }
+.years h2 { color: var(--ink); font-size: 1.125rem; font-weight: 700; overflow-wrap: anywhere; }
+.years .number { margin-left: auto; }
+.years .year span:not(.future) { cursor: pointer; }
+.years .year span:not(.future):hover { box-shadow: inset 0 0 0 2px var(--ink); }
 
 table { width: 100%; border-spacing: 0; }
 th { font-weight: 400; text-align: left; }
@@ -115,12 +158,24 @@ tbody tr { height: 2rem; }
 .name { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 
 .week { table-layout: fixed; }
-.week .label { width: 11rem; }
-.week .count { width: 4rem; }
+.week .label { width: 14rem; }
+.week .count { width: 5rem; }
+.week thead th { padding-block: 0.5rem; font-size: 0.9375rem; }
+.week thead .label { font-size: 1.125rem; }
+.week tbody tr { height: 3.75rem; }
+.week .name { padding-left: 0.75rem; font-size: 1.125rem; }
+.week .count { font-size: 1rem; }
+
+.month { min-width: 60rem; table-layout: fixed; }
+.month .label { width: 11rem; }
+.month .count { width: 4.5rem; }
+.month .date { padding-inline: 0; }
+.month tbody tr { height: 2.5rem; }
+.month .label, .month .name { position: sticky; left: 0; z-index: 1; background: #fff; }
+.month .monday { border-left: 1px solid var(--week); }
 .count { color: var(--pencil); font-size: 0.875rem; text-align: right; white-space: nowrap; }
 .date { text-align: center; }
 .date span { display: block; color: var(--pencil); }
-.date.outside { color: var(--pencil); }
 .date.today { background: var(--ink); color: #fff; }
 .date.today span { color: inherit; }
 
@@ -200,7 +255,7 @@ tbody tr { height: 2rem; }
 .key i:last-of-type { margin-right: 0.5rem; }
 
 @media (max-width: 1100px) {
-  #chart, .progress { grid-template-columns: minmax(0, 1fr); }
+  .progress { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -210,11 +265,23 @@ tbody tr { height: 2rem; }
   .sheet nav { order: 2; }
   .who { width: 100%; margin: 0 0 0.5rem; }
 
+  .board { --side: 1rem; padding-inline: 0; }
+  .board header { margin-bottom: 1rem; }
+  .controls { flex-wrap: wrap; }
+  .controls h1 { order: 0; width: auto; font-size: 1.25rem; }
+  .views { order: -1; width: 100%; margin: 0 0 0.25rem; }
+  .views button { flex: 1; }
+  .strip { gap: 0.5rem; }
+  .month { min-width: 72rem; }
+  .month .label { width: 7rem; }
+  .years .head { flex-wrap: wrap; gap: 0 0.75rem; }
+
   .week .label { width: 6rem; }
-  .week .count { width: 3.25rem; padding: 0.25rem; }
+  .week .count { width: 3.25rem; padding: 0.25rem; font-size: 0.8125rem; }
   .week thead .label { font-size: 0.875rem; }
-  .date { padding: 0.25rem 0; font-size: 0.75rem; }
-  .week tbody tr { height: 2.75rem; }
+  .date, .week thead .date { padding: 0.25rem 0; font-size: 0.75rem; }
+  .week tbody tr { height: 3.25rem; }
+  .week .name { padding-left: 0.5rem; }
   .name { font-size: 0.9375rem; }
   .list td, .list th { padding: 0.25rem 0.375rem; }
   .list .goal { width: 6.25rem; font-size: 0.875rem; }

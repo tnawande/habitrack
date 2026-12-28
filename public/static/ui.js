@@ -37,6 +37,7 @@ export function drawYear(description, classFor, titleFor = () => "") {
     for (let i = 0; i < 7; i++) {
       const day = addDays(monday, i);
       const square = make("span", day > today ? "future" : classFor(day));
+      square.dataset.day = toISO(day);
       square.title = format(day, { weekday: "short", month: "short", day: "numeric" }) + titleFor(day);
       year.append(square);
     }

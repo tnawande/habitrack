@@ -4,7 +4,9 @@ A habit tracker with a REST API, a PostgreSQL database and automated tests. It w
 
 **Live: [habitrack-eight.vercel.app](https://habitrack-eight.vercel.app)**. Click **Open the sample chart** to look around without signing up.
 
-![A month of six habits, coloured in on a chart](docs/chart.png)
+![One week of six habits, with the weeks on either side peeking in](docs/chart.png)
+
+There are three ways to look at it: **Week** is a panel you swipe through one week at a time, **Month** puts the whole month on one chart, and **Year** shows every habit's last 52 weeks.
 
 The first version was a project at the SpurHacks hackathon. This is a full rebuild from December 2026 that adds accounts, the API, the database and the tests.
 

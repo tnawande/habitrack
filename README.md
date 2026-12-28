@@ -6,13 +6,23 @@ A habit tracker with a REST API, a PostgreSQL database and automated tests. It w
 
 ![One week of six habits, with the weeks on either side peeking in](docs/chart.png)
 
-There are three ways to look at it: **Week** is a panel you swipe through one week at a time, **Month** puts the whole month on one chart, and **Year** shows every habit's last 52 weeks.
+There are three ways to look at it: **Week** is a panel you swipe through one week at a time, **Month** puts the whole month on one chart and **Year** shows every habit's last 52 weeks.
 
 The first version was a project at the SpurHacks hackathon. This is a full rebuild from December 2026 that adds accounts, the API, the database and the tests.
 
-**Built with:** Python, Flask, PostgreSQL, JavaScript, HTML, CSS and pytest. The frontend has no framework. It runs on Vercel with a Neon database, and GitHub Actions runs the tests on every push.
+**Built with:** Python, Flask, PostgreSQL, Docker, JavaScript, HTML, CSS and pytest. The frontend has no framework. It runs on Vercel with a Neon database, and GitHub Actions runs the tests and starts the Docker version on every push.
 
-## Run it
+## Run it with Docker
+
+```
+docker compose up
+```
+
+Then open http://localhost:8000. This starts the app and a PostgreSQL database in two containers, so [Docker](https://www.docker.com/products/docker-desktop/) is the only thing to install. Your habits are kept when you stop it.
+
+The [`Dockerfile`](Dockerfile) is the recipe for the app's container, and [`compose.yaml`](compose.yaml) connects it to the database.
+
+## Run it without Docker
 
 Needs Python 3.9 or newer and a PostgreSQL database.
 
@@ -68,6 +78,7 @@ All requests and responses are JSON. Everything under `/api/habits` and `/api/pr
 
 ## Design decisions
 
+- **Streaks are drawn as lines.** Days next to each other join into one marker stroke, so a missed day is a gap you can see. Each stroke is an SVG path from [`marker.js`](public/static/marker.js), with a wobble worked out from the habit and the date so it keeps its shape.
 - **PUT for check-ins.** Marking a day done twice has the same result as doing it once, so a double click can't count a day twice. The primary key on `(habit_id, day)` enforces it in the database too.
 - **The browser sends its own date.** At 9 pm in Waterloo it's already tomorrow in UTC, so a server clock would put evening check-ins on the wrong day. The server rejects dates more than a day away from its own.
 - **Every query checks the owner.** Asking for someone else's habit gives a 404, the same as one that doesn't exist.

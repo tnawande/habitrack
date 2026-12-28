@@ -1,0 +1,26 @@
+# "docker compose up" starts HabiTrack and its database together.
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://habitrack:habitrack@db/habitrack  # "db" is the service below
+      SECRET_KEY: only-for-running-on-your-own-computer
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: habitrack
+      POSTGRES_PASSWORD: habitrack
+      POSTGRES_DB: habitrack
+    volumes: ["data:/var/lib/postgresql/data"]  # keeps your habits when the containers stop
+    healthcheck:
+      test: pg_isready -U habitrack
+      interval: 2s
+      retries: 15
+
+volumes:
+  data:

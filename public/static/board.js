@@ -1,11 +1,11 @@
 import { addDays, send, toISO } from "./api.js";
+import { loop, stroke, tick } from "./marker.js";
 import { drawYear, format, isToday, make, mondayOf, plural, today } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const DAILY = 7;
 
 let habits = [];
-let openId = null; // the habit whose year is showing
 let shown = today; // any day in the week or month on screen
 let view = savedView();
 
@@ -65,11 +65,6 @@ function drawTitle() {
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   }
-  $("caption").textContent = {
-    week: "Click a square to fill it in or clear it. Swipe or use the arrow keys to change weeks. Click a habit's name in the list to change it.",
-    month: "Click a square to fill it in or clear it. A week turns light once you've reached its goal.",
-    year: "Click any day to open its week.",
-  }[view];
 }
 
 function move(direction) {
@@ -180,7 +175,9 @@ function drawWeek(monday) {
   const days = weekDays(monday);
   return drawChart("week", weekName(monday), days, { weekday: "short" }, (habit, done) => {
     const total = countDone(done, monday);
-    return total >= habit.goal ? "done" : `${total} of ${habit.goal}`;
+    const cell = make("td", "count", total < habit.goal ? `${total}/${habit.goal}` : "");
+    if (total >= habit.goal) cell.append(tick(), make("span", "hidden", "Goal reached"));
+    return cell;
   });
 }
 
@@ -190,7 +187,7 @@ function drawMonth() {
   const last = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
   const days = Array.from({ length: last }, (_, i) => new Date(shown.getFullYear(), shown.getMonth(), i + 1));
   const table = drawChart("month", "Habits", days, { weekday: "narrow" }, (_habit, done) =>
-    plural(days.filter((day) => done.has(toISO(day))).length, "day"));
+    make("td", "count", plural(days.filter((day) => done.has(toISO(day))).length, "day")));
   const scroller = make("div", "scroller"); // on a phone the month is wider than the screen
   scroller.append(table);
   return scroller;
@@ -202,9 +199,10 @@ function drawYears() {
   const years = make("div", "years");
   for (const habit of habits) {
     const section = make("section", `c${habit.color}`);
-    const streak = `${plural(habit.streak, unit(habit.goal))} in a row, best ${habit.best_streak}`;
     const head = make("div", "head");
-    head.append(make("h2", "", habit.name), make("span", "", goalText(habit.goal)), make("span", "number", streak));
+    const name = make("h2");
+    name.append(openButton(habit));
+    head.append(name, make("span", "", goalText(habit.goal)), make("span", "number", streakText(habit)));
     section.append(head, drawHabitYear(habit));
     years.append(section);
   }
@@ -215,9 +213,21 @@ function drawYears() {
   return years;
 }
 
-/* A chart has a row per habit and a column per day. */
+const streakText = (habit) =>
+  habit.streak ? `${plural(habit.streak, unit(habit.goal))} in a row` : "no streak";
 
-function drawChart(className, title, days, weekday, countText) {
+function openButton(habit) {
+  const open = make("button", "open", habit.name);
+  open.dataset.key = `open ${habit.id}`;
+  open.setAttribute("aria-haspopup", "dialog");
+  open.onclick = () => openHabit(habit);
+  return open;
+}
+
+/* A chart has a row per habit and a column per day. drawCount makes the cell
+   at the end of a row. */
+
+function drawChart(className, title, days, weekday, drawCount) {
   const head = make("tr");
   const label = make("th", "label", title);
   label.scope = "col";
@@ -227,26 +237,31 @@ function drawChart(className, title, days, weekday, countText) {
     th.scope = "col";
     th.classList.toggle("today", isToday(day));
     th.classList.toggle("monday", day.getDay() === 1);
-    th.append(make("span", "", format(day, weekday)), String(day.getDate()));
+    th.append(make("span", "", format(day, weekday)), make("b", "", day.getDate()));
+    if (isToday(day)) th.lastChild.append(loop());
     head.append(th);
   }
-  head.append(make("td", "count"));
+  const streak = make("th", "streak", "Streak");
+  streak.scope = "col";
+  head.append(make("td", "count"), streak);
 
   const thead = make("thead");
   const body = make("tbody");
   thead.append(head);
-  body.append(...habits.map((habit) => drawHabit(habit, days, countText)));
+  body.append(...habits.map((habit) => drawHabit(habit, days, drawCount)));
   const table = make("table", className);
   table.append(thead, body);
   return table;
 }
 
-function drawHabit(habit, days, countText) {
+function drawHabit(habit, days, drawCount) {
   const done = new Set(habit.days);
   const row = make("tr", `c${habit.color}`);
 
-  const name = make("th", "name", habit.name);
+  const name = make("th", "name");
   name.scope = "row";
+  // A phone has no room for the streak column, so it goes under the name there.
+  name.append(openButton(habit), make("small", "goal", goalText(habit.goal)), make("small", "streak", streakText(habit)));
   row.append(name);
 
   for (const day of days) {
@@ -254,8 +269,10 @@ function drawHabit(habit, days, countText) {
     const cell = make("td", "day");
     cell.classList.toggle("done", isDone);
     cell.classList.toggle("met", metGoal(habit, done, mondayOf(day)));
-    cell.classList.toggle("today", isToday(day));
     cell.classList.toggle("monday", day.getDay() === 1);
+    if (isDone) {
+      cell.append(stroke(habit.id, day, done.has(toISO(addDays(day, -1))), done.has(toISO(addDays(day, 1)))));
+    }
     if (day <= today) {
       const button = make("button");
       button.dataset.key = `${habit.id} ${toISO(day)}`;
@@ -267,52 +284,13 @@ function drawHabit(habit, days, countText) {
     }
     row.append(cell);
   }
-  row.append(make("td", "count", countText(habit, done)));
+  const streak = make("td", "streak", habit.streak ? plural(habit.streak, unit(habit.goal)) : "");
+  if (habit.best_streak > habit.streak) streak.append(make("small", "", `best ${habit.best_streak}`));
+  row.append(drawCount(habit, done), streak);
   return row;
 }
 
-/* The list of habits, with streaks and a line to add a new one. */
-
-function drawList() {
-  const head = make("tr");
-  for (const [className, text] of [["label", "Habits"], ["goal", "Goal"], ["number streak", "Streak"], ["number best", "Best"]]) {
-    const th = make("th", className, text);
-    th.scope = "col";
-    head.append(th);
-  }
-  const thead = make("thead");
-  thead.append(head);
-
-  const body = make("tbody");
-  for (const habit of habits) {
-    const row = make("tr", `habit c${habit.color}`);
-    const name = make("th", "name");
-    name.scope = "row";
-    const open = make("button", "open", habit.name);
-    open.dataset.key = `open ${habit.id}`;
-    open.setAttribute("aria-expanded", openId === habit.id);
-    open.onclick = () => {
-      openId = openId === habit.id ? null : habit.id;
-      draw();
-    };
-    name.append(open);
-    row.append(
-      name,
-      make("td", "goal", goalText(habit.goal)),
-      make("td", "number streak", plural(habit.streak, unit(habit.goal))),
-      make("td", "number", habit.best_streak),
-    );
-    body.append(row);
-    if (habit.id === openId) body.append(drawDetails(habit));
-  }
-  body.append(drawAdd());
-
-  const table = make("table", "list");
-  table.append(thead, body);
-  return table;
-}
-
-/* The row that opens under a habit: its year, and a form to change it. */
+/* Clicking a habit's name opens its year, and a form to change it. */
 
 function drawHabitYear(habit) {
   const done = new Set(habit.days);
@@ -329,7 +307,7 @@ function recordText({ goal, reached, total, days }) {
     : `Reached the goal in ${reached} of ${plural(total, "week")} since ${since}.`;
 }
 
-function drawDetails(habit) {
+function openHabit(habit) {
   const form = make("form", "edit");
   const name = make("input");
   name.name = "name";
@@ -343,42 +321,32 @@ function drawDetails(habit) {
   form.append(name, goalSelect(habit.goal), make("button", "", "Save"), remove);
   form.onsubmit = (event) => {
     event.preventDefault();
-    attempt(async () => {
-      const goal = Number(form.elements.goal.value);
-      replaceHabit(await send("PATCH", `/habits/${habit.id}`, { name: name.value, goal }));
-    });
+    const goal = Number(form.elements.goal.value);
+    closeAfter(async () =>
+      replaceHabit(await send("PATCH", `/habits/${habit.id}`, { name: name.value, goal })));
   };
 
-  const cell = make("td");
-  cell.colSpan = 4;
-  cell.append(drawHabitYear(habit), make("p", "record", recordText(habit)), form);
-  const row = make("tr", `details c${habit.color}`);
-  row.append(cell);
-  return row;
+  const close = make("button", "link", "Close");
+  close.onclick = () => $("habit").close();
+  const head = make("div", "head");
+  head.append(make("h2", "", habit.name), close);
+  const best = habit.best_streak ? ` Best streak: ${plural(habit.best_streak, unit(habit.goal))}.` : "";
+  const error = make("p", "error");
+  error.setAttribute("role", "alert");
+
+  $("habit").className = `c${habit.color}`;
+  $("habit").replaceChildren(head, drawHabitYear(habit), make("p", "record", recordText(habit) + best), form, error);
+  $("habit").showModal();
 }
 
-/* New habits are typed into the next empty line of the list. */
-
-function drawAdd() {
-  const name = make("input");
-  name.name = "name";
-  name.maxLength = 40;
-  name.required = true;
-  name.placeholder = habits.length ? "Add a habit" : "Write your first habit here";
-  name.setAttribute("aria-label", "New habit");
-  const select = goalSelect(DAILY);
-  const button = make("button", "", "Add");
-  // The fields sit inside the table but belong to the form above it.
-  for (const field of [name, select, button]) field.setAttribute("form", "add");
-
-  const cell = make("td");
-  cell.colSpan = 4;
-  const line = make("div");
-  line.append(name, select, button);
-  cell.append(line);
-  const row = make("tr", "add");
-  row.append(cell);
-  return row;
+// Closes the habit if the change worked. If not, says why and leaves it open.
+async function closeAfter(action) {
+  try {
+    await action();
+    $("habit").close();
+  } catch (error) {
+    $("habit").querySelector(".error").textContent = error.message;
+  }
 }
 
 function draw() {
@@ -403,7 +371,9 @@ function draw() {
   }
   drawTitle();
   $("controls").hidden = !habits.length;
-  $("list").replaceChildren(...(view === "year" && habits.length ? [] : [drawList()]));
+  $("add").elements.name.placeholder = habits.length ? "Add a habit" : "Write your first habit here";
+  // Only needed until the first square is filled in.
+  $("hint").hidden = !habits.length || habits.some((habit) => habit.days.length);
   if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
 }
 
@@ -427,26 +397,30 @@ async function toggleDay(habit, day, wasDone, button) {
   button.disabled = true; // so a double click sends one request
   await attempt(async () => {
     replaceHabit(await send(wasDone ? "DELETE" : "PUT", `/habits/${habit.id}/days/${day}`));
-    document.querySelector(`[data-key="${habit.id} ${day}"]`)?.focus({ preventScroll: true });
+    const redrawn = document.querySelector(`[data-key="${habit.id} ${day}"]`);
+    redrawn?.focus({ preventScroll: true });
+    if (!wasDone) redrawn?.parentElement.classList.add("fresh"); // draws the stroke in
   });
   button.disabled = false;
 }
 
 function deleteHabit(habit) {
   if (!confirm(`Delete "${habit.name}" and every day you filled in? This can't be undone.`)) return;
-  attempt(async () => {
+  closeAfter(async () => {
     await send("DELETE", `/habits/${habit.id}`);
     habits = habits.filter((h) => h.id !== habit.id);
     draw();
   });
 }
 
+$("add").elements.name.after(goalSelect(DAILY));
 $("add").onsubmit = (event) => {
   event.preventDefault();
   const { name, goal } = event.target.elements;
   attempt(async () => {
     habits.push(await send("POST", "/habits", { name: name.value, goal: Number(goal.value) }));
     draw();
+    $("add").reset();
     $("add").elements.name.focus(); // ready for the next one
   });
 };
@@ -462,7 +436,7 @@ for (const button of document.querySelectorAll("[data-view]")) {
   button.onclick = () => setView(button.dataset.view);
 }
 document.addEventListener("keydown", (event) => {
-  if (!habits.length || event.target.closest("input, select") || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!habits.length || $("habit").open || event.target.closest("input, select") || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
   event.preventDefault();
   move(event.key === "ArrowLeft" ? -1 : 1);

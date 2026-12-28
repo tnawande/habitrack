@@ -20,11 +20,14 @@
     </div>
   </div>
 
-  <form id="add"></form>
   <div id="chart"></div>
+  <form id="add" class="add">
+    <input name="name" maxlength="40" required aria-label="New habit" autocomplete="off">
+    <button>Add</button>
+  </form>
   <p id="error" class="error" role="alert"></p>
-  <p id="caption" class="caption"></p>
-  <div id="list"></div>
+  <p id="hint" class="caption" hidden>Click a square to colour in the day.</p>
+  <dialog id="habit"></dialog>
 </main>
 <script type="module" src="{{ url_for('static', filename='board.js') }}"></script>
 {% endblock %}
